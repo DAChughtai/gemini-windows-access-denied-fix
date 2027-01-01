@@ -18,7 +18,7 @@ Send Part 1 to Microsoft (Feedback Hub > Developer Platform), with the file `pse
 
 The user profile folder contained a file with the name `nul`. Its content (an `ls` error message) is consistent with a Git Bash command such as `ls ... 2>nul`. On Windows, `nul` is a reserved device name.
 
-The Gemini connector adds a deny rule for each unknown entry in the user profile folder. One of these rules was `C:\Users\<user>\nul`. `CreateProcessSecurityEnvironment` rejects that rule with `E_ACCESSDENIED`, so the whole sandbox fails. After we renamed the file, Gemini works.
+The Gemini connector adds deny rules for almost all entries directly in the user profile folder. One of these rules was `C:\Users\<user>\nul`. `CreateProcessSecurityEnvironment` rejects that rule with `E_ACCESSDENIED`, so the whole sandbox fails. After we renamed the file, Gemini works.
 
 ## Part 1: Confirmed Windows behavior
 
@@ -65,14 +65,14 @@ RunCommand: OS sandbox unavailable for this chat: Access is denied.
 3. We tested each of the 865 deny paths alone. Only `C:\Users\<user>\nul` failed. The other 864 paths together succeed.
 4. The deny list contained no junctions, so Result 2 is not the cause here.
 
-About 800 of the 865 deny paths are entries in the user profile folder, so any stray file in that folder becomes a deny rule.
+About 800 of the 865 deny paths are inside the user profile folder. 285 of them are files and folders directly in it, which is almost one rule for each entry. So a stray file in that folder can become a deny rule.
 
 **Verified.** After we renamed the file, the same folder works in a new Gemini chat. `connector.log` shows `list_dir` and `find_by_name` with no sandbox error.
 
 **Requests to Google.**
 
 1. Write deny paths in the `\\?\` form, or skip entries with the name `nul`. In our tests only `nul` failed; `con`, `aux`, `com1` and `lpt1` passed. You can skip all DOS device names as a precaution. In Git Bash or MSYS, `2>nul` makes a real file with the name `nul`.
-2. If one deny rule fails, remove that rule and try again, or log the path. The current log says only "Access is denied".
+2. If one deny rule fails, log the path. If the path ends in `nul`, write it in the `\\?\` form and try again. Do not silently drop other deny rules, because that leaves those paths unprotected. The current log says only "Access is denied".
 3. Show the failing path in the Gemini error message.
 
 ## Fix for the user

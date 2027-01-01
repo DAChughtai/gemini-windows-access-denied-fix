@@ -20,4 +20,7 @@ Dan Chughtai
 
 ## License
 
-Copyright © 2026 Dan Chughtai. All rights reserved. See [LICENSE](LICENSE).
+Copyright © 2026 Dan Chughtai.
+
+- The script, `psec-deny-junction-repro.ps1`, is under the [MIT License](LICENSE).
+- The guide, the bug report and this README are under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). You can share and adapt them if you credit the author.

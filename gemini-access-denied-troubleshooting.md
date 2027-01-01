@@ -132,7 +132,7 @@ To stop the file from coming back:
 | Folder permissions | Not the cause. The same folder works after the fix. |
 | Admin rights | Not the cause. The Gemini helper ran as a standard user. |
 | Defender Controlled folder access and attack surface reduction rules | Off on my PC, with no block events. |
-| The Windows Insider build | Not the cause. The same Windows call worked from PowerShell and Python on the same build. |
+| The Windows Insider build | Not broken in general. The same Windows call worked from PowerShell and Python on this build when the rules had no `nul` path. I did not test whether other builds also refuse `nul`. |
 
 ## If the check finds nothing
 
@@ -162,7 +162,7 @@ The results were the same from PowerShell 7, Windows PowerShell 5.1 and Python 3
 Suggested changes for apps that build these specs:
 
 1. Write deny paths in the `\\?\` form, or skip entries with the name `nul`.
-2. If the call fails, find the failing rule, remove it, and try again.
+2. If the call fails, find the failing rule. If it ends in `nul`, write it in the `\\?\` form and try again. Do not silently drop other deny rules, because that leaves those paths unprotected.
 3. Log the failing path, and show it in the error message.
 
 To reproduce the Windows behavior, run [`psec-deny-junction-repro.ps1`](psec-deny-junction-repro.ps1) in a normal PowerShell window. It creates no files. Line 1 returns `0x00000000`. Lines 2 and 3 return `0x80070005`. The full report is in [`gemini-sandbox-bug-report.md`](gemini-sandbox-bug-report.md).
@@ -173,7 +173,7 @@ My first guess was a bug in my Insider build. That guess was wrong.
 
 I tried each idea one at a time:
 
-1. I called the same Windows sandbox function from PowerShell and Python. It worked. So Windows itself was fine.
+1. I called the same Windows sandbox function from PowerShell and Python. It worked. So the function was not broken in general.
 2. I guessed that some folder in Gemini's block list was the problem. The first suspects were the legacy junction folders. That guess was also wrong.
 3. While Gemini failed, I read the rule list from the memory of the Gemini helper. This was read-only.
 4. I sent that exact list to Windows myself. It failed with the same error.

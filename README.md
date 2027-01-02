@@ -34,7 +34,7 @@ Tested on Windows 11 Insider build 26300.10253 with Gemini desktop 1.27.4, Decem
 
 ## Author
 
-Dan Chughtai
+Danial Chughtai
 
 - GitHub: [DAChughtai](https://github.com/DAChughtai)
 - LinkedIn: [dan-chughtai](https://www.linkedin.com/in/dan-chughtai)
@@ -42,7 +42,7 @@ Dan Chughtai
 
 ## License
 
-Copyright © 2026 Dan Chughtai.
+Copyright © 2026 Danial Chughtai.
 
 - The script, `psec-deny-junction-repro.ps1`, is under the [MIT License](LICENSE).
 - The guide, the bug report and this README are under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). You can share and adapt them if you credit the author.

@@ -183,11 +183,7 @@ I renamed the file, and Gemini worked in the next chat. The lesson I keep: captu
 
 ## Known limits
 
-**Caveats** (decision: if you see this Gemini error, should you rename a `nul` file that the check finds?)
-
 - I tested one PC, one Windows build and one Gemini version. If your build or Gemini version is different, the cause can be different. The check is still safe, because it changes nothing.
 - I tested only a `nul` file directly in the user folder. The check also looks in other folders, because Gemini blocked entries there too. I did not test a `nul` file in those folders.
 - I did not test whether you must close Gemini or restart the PC after the rename. On my PC, a new chat was enough.
-
-**Coverage:** 1 PC, 1 cause confirmed by replay and by fix. Other causes of the same error are not ruled out.
-**Confidence:** high that this was the cause on my PC. Medium that it is the cause on yours, until someone confirms it on a second PC or another Windows build.
+- I confirmed this cause on my PC. Other causes of the same error are possible, so yours can be different.

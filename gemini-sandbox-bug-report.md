@@ -1,7 +1,6 @@
 # Bug report: Gemini for Windows cannot use connected folders ("CreateProcessSecurityEnvironment: Access is denied")
 
-Send Part 1 and Part 2 to Google (use the feedback option in the Gemini app).
-Send Part 1 to Microsoft (Feedback Hub > Developer Platform), with the file `psec-deny-junction-repro.ps1`. Feedback Hub posts are public, so read the text for personal data before you post it.
+Part 1 describes the Windows behavior. Part 2 describes how the Gemini connector runs into it. To reproduce Part 1, use [`psec-deny-junction-repro.ps1`](psec-deny-junction-repro.ps1).
 
 ## Environment
 
@@ -18,9 +17,9 @@ Send Part 1 to Microsoft (Feedback Hub > Developer Platform), with the file `pse
 
 The user profile folder contained a file with the name `nul`. Its content (an `ls` error message) is consistent with a Git Bash command such as `ls ... 2>nul`. On Windows, `nul` is a reserved device name.
 
-The Gemini connector adds deny rules for almost all entries directly in the user profile folder. One of these rules was `C:\Users\<user>\nul`. `CreateProcessSecurityEnvironment` rejects that rule with `E_ACCESSDENIED`, so the whole sandbox fails. After we renamed the file, Gemini works.
+The Gemini connector adds deny rules for almost all entries directly in the user profile folder. One of these rules was `C:\Users\<user>\nul`. `CreateProcessSecurityEnvironment` rejects that rule with `E_ACCESSDENIED`, so the whole sandbox fails. After I renamed the file, Gemini worked.
 
-## Part 1: Confirmed Windows behavior
+## Part 1: Windows behavior
 
 **Result 1 (the cause in this case).** `CreateProcessSecurityEnvironment` returns `E_ACCESSDENIED` (0x80070005) when an `fs_deny` path ends in the device name `nul` and its parent folder exists. A file with that name does not have to exist.
 
@@ -45,9 +44,9 @@ The Gemini connector adds deny rules for almost all entries directly in the user
 
 **Expected result.** The call succeeds, or it returns an error that identifies the path. Now one bad deny rule makes the whole call fail, and the error does not say which rule.
 
-**Not tested.** We did not test other Windows builds.
+**Not tested.** I did not test other Windows builds.
 
-## Part 2: Gemini connector (confirmed)
+## Part 2: Gemini connector
 
 **What Gemini shows.** Each file tool fails. `%LOCALAPPDATA%\Gemini\connector.log` shows:
 
@@ -58,20 +57,20 @@ FileWorker: OS sandbox unavailable for list_dir: Access is denied.
 RunCommand: OS sandbox unavailable for this chat: Access is denied.
 ```
 
-**How we found the cause.**
+**How I found the cause.**
 
-1. We read the connector's memory (read-only) while a tool call ran. We captured the spec that it sent to `CreateProcessSecurityEnvironment`: schema version 1.1, capability `exeboxTraverse`, 4 read-write paths, 35 read-only paths, 5 enumerate paths and 865 deny paths.
-2. We sent the captured spec again from our own process. It failed with 0x80070005. Our copy has the same file paths, capability and UI flags, and a network policy at version 1.1. We did not copy the content of the egress allow list.
-3. We tested each of the 865 deny paths alone. Only `C:\Users\<user>\nul` failed. The other 864 paths together succeed.
+1. I read the connector's memory (read-only) while a tool call ran. I captured the spec that it sent to `CreateProcessSecurityEnvironment`: schema version 1.1, capability `exeboxTraverse`, 4 read-write paths, 35 read-only paths, 5 enumerate paths and 865 deny paths.
+2. I sent the captured spec again from my own process. It failed with 0x80070005. My copy had the same file paths, capability and UI flags, and a network policy at version 1.1. I did not copy the content of the egress allow list.
+3. I tested each of the 865 deny paths alone. Only `C:\Users\<user>\nul` failed. The other 864 paths together succeeded.
 4. The deny list contained no junctions, so Result 2 is not the cause here.
 
 About 800 of the 865 deny paths are inside the user profile folder. 285 of them are files and folders directly in it, which is almost one rule for each entry. So a stray file in that folder can become a deny rule.
 
-**Verified.** After we renamed the file, the same folder works in a new Gemini chat. `connector.log` shows `list_dir` and `find_by_name` with no sandbox error.
+**Result after the fix.** After I renamed the file, the same folder worked in a new Gemini chat. `connector.log` shows `list_dir` and `find_by_name` with no sandbox error.
 
 **Requests to Google.**
 
-1. Write deny paths in the `\\?\` form, or skip entries with the name `nul`. In our tests only `nul` failed; `con`, `aux`, `com1` and `lpt1` passed. You can skip all DOS device names as a precaution. In Git Bash or MSYS, `2>nul` makes a real file with the name `nul`.
+1. Write deny paths in the `\\?\` form, or skip entries with the name `nul`. In my tests only `nul` failed; `con`, `aux`, `com1` and `lpt1` passed. You can skip all DOS device names as a precaution. In Git Bash or MSYS, `2>nul` makes a real file with the name `nul`.
 2. If one deny rule fails, log the path. If the path ends in `nul`, write it in the `\\?\` form and try again. Do not silently drop other deny rules, because that leaves those paths unprotected. The current log says only "Access is denied".
 3. Show the failing path in the Gemini error message.
 
